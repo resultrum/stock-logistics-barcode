@@ -76,3 +76,22 @@ class TestProductMultiBarcode(TransactionCase):
             ]
         )
         self.assertEqual(len(products), 2)
+
+    def test_search_template_dotted_path(self):
+        """Search combining a barcode criterion with a dotted path on the
+        variants, as the POS search bar does. The ORM resolves the dotted
+        path with internal domain operators (e.g. "any!"): the barcode
+        rewriting must not break them."""
+        self.product_1.barcode_ids = [(0, 0, {"name": self.valid_barcode_1})]
+        templates = self.env["product.template"].search(
+            [
+                "|",
+                "|",
+                ("name", "ilike", "Test product 1"),
+                ("product_variant_ids.name", "ilike", "Test product 1"),
+                "|",
+                ("barcode", "ilike", self.valid_barcode_1),
+                ("product_variant_ids.barcode", "ilike", self.valid_barcode_1),
+            ]
+        )
+        self.assertIn(self.product_1.product_tmpl_id, templates)
